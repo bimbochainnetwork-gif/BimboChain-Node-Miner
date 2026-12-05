@@ -1,6 +1,7 @@
 # Bimbo Chain (BMC) — Official GPU Miner & Network Nodes
 
-> **Network Status:** `GLOBAL LIVE TESTNET`  
+>  > **Network Status:** `PRE-LAUNCH — OPEN MAINNET SOFTWARE (Currently running Public Testnet on server)`
+
 > Official Web Wallet & Cloud Miner: https://bimbochain.com  
 > Official Block Explorer: https://bimboscan.com  
 > Stratum RPC Endpoint: `bimborpc.com:50002`

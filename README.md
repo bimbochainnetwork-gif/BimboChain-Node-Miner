@@ -1,6 +1,6 @@
 # Bimbo Chain (BMC) — Official GPU Miner & Network Nodes
 
->  > **Network Status:** ` > **Network Status:** `PRE-LAUNCH — OPEN MAINNET CLIENT SUITE`  
+ > **Network Status:** `PRE-LAUNCH — OPEN MAINNET CLIENT SUITE`  
 > ⚠️ *Note: The live server currently runs the legacy Public Testnet (Web Wallet & Mobile Miner only). GPU Mining, Simple Nodes, and SuperNodes will activate automatically on **Open Mainnet Launch Day**.*
 
 >  

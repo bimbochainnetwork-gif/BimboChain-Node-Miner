@@ -1,4 +1,4 @@
-# Bimbo Chain - Full Archive SuperNode (Unlimited Blocks + State Replication + Failover)
+# Bimbo Chain - Full Autonomous SuperNode (Archive + Full TX/Mining Failover)
 import os
 import json
 import time
@@ -7,6 +7,8 @@ import hashlib
 import threading
 import socket
 import requests
+import ecdsa
+import base58
 from flask import Flask, jsonify, request
 
 SUPERNODE_ADDR = "bm2cPUNE_AICI_ADRESA_TA_DE_SUPER_NOD"
@@ -15,17 +17,47 @@ PRIMARY_RPC_HOST = "bimborpc.com"
 PRIMARY_RPC_PORT = 50002
 LOCAL_WEB_PORT = 15497
 LOCAL_RPC_PORT = 50002
+
 DB_FILE = "bimbo_supernode_unlimited.db"
 PEERS_CACHE_FILE = "supernode_peers.json"
 STATE_SNAPSHOT_FILE = "supernode_state_snapshot.json"
+FAILOVER_TXS_FILE = "supernode_failover_txs.json"
+
+DECIMALS = 10**18
+FOUNDER_ADDR = "bm2cgFndR3pA1kM47wXbWzQo9L1XJuL1855u7x"
+MINING_POOL_ADDR = "bm2cgTidRkaeV8K66w1pXkGqGv2A7v1942m8zx"
+TX_FEE_UNITS = int(0.00010000 * DECIMALS)
+GPU_BLOCK_REWARD = int(0.00002000 * DECIMALS)
+GPU_DIFFICULTY = 6
 
 app = Flask(__name__)
 DB_LOCK = threading.Lock()
+STATE_LOCK = threading.Lock()
+
 AUTHORIZED = False
 PRIMARY_ONLINE = True
 SN_INFO = {}
 KNOWN_PEERS = []
-CACHED_STATE = {"balances": {}, "supernodes": {}}
+CACHED_STATE = {"balances": {}, "supernodes": {}, "pending_stats": {}}
+FAILOVER_MEMPOOL = []
+FAILOVER_TXS = []
+
+def derive_addr(priv_hex):
+    try:
+        sk = ecdsa.SigningKey.from_string(bytes.fromhex(priv_hex.strip()), curve=ecdsa.SECP256k1)
+        vk = sk.get_verifying_key()
+        h160 = hashlib.new('ripemd160', hashlib.sha256(b'\x04' + vk.to_string()).digest()).digest()
+        payload = b'\x19' + h160
+        chk = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+        return "bm2c" + base58.b58encode(payload + chk).decode('utf-8')
+    except Exception:
+        return None
+
+def bimbo_hash(height, prev_hash, merkle_data, miner_addr, nonce):
+    payload = f"{height}:{prev_hash}:{merkle_data}:{miner_addr}:{nonce}".encode("utf-8")
+    r1 = hashlib.sha256(payload).digest()
+    mixed = bytes([b ^ 0x5A for b in r1]) + str(nonce).encode("utf-8")
+    return hashlib.sha256(mixed).hexdigest()
 
 def init_db():
     with DB_LOCK:
@@ -58,6 +90,27 @@ def save_blk(b):
         conn.commit()
         conn.close()
 
+def save_local_state():
+    with open(STATE_SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+        json.dump(CACHED_STATE, f)
+    with open(FAILOVER_TXS_FILE, "w", encoding="utf-8") as f:
+        json.dump(FAILOVER_TXS, f)
+
+def load_cached_files():
+    global KNOWN_PEERS, CACHED_STATE, FAILOVER_TXS
+    for path, target in [(PEERS_CACHE_FILE, "peers"), (STATE_SNAPSHOT_FILE, "state"), (FAILOVER_TXS_FILE, "txs")]:
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if target == "peers":
+                    KNOWN_PEERS = data
+                elif target == "state":
+                    CACHED_STATE = data
+                elif target == "txs":
+                    FAILOVER_TXS = data
+            except Exception:
+                pass
 def get_seed_urls():
     urls = [PRIMARY_HTTP]
     for p in KNOWN_PEERS:
@@ -66,23 +119,8 @@ def get_seed_urls():
             urls.append(u)
     return urls
 
-def load_cached_files():
-    global KNOWN_PEERS, CACHED_STATE
-    if os.path.exists(PEERS_CACHE_FILE):
-        try:
-            with open(PEERS_CACHE_FILE, "r", encoding="utf-8") as f:
-                KNOWN_PEERS = json.load(f)
-        except Exception:
-            KNOWN_PEERS = []
-    if os.path.exists(STATE_SNAPSHOT_FILE):
-        try:
-            with open(STATE_SNAPSHOT_FILE, "r", encoding="utf-8") as f:
-                CACHED_STATE = json.load(f)
-        except Exception:
-            CACHED_STATE = {"balances": {}, "supernodes": {}}
-
 def supernode_sync_loop():
-    global AUTHORIZED, SN_INFO, PRIMARY_ONLINE, KNOWN_PEERS, CACHED_STATE
+    global AUTHORIZED, SN_INFO, PRIMARY_ONLINE, KNOWN_PEERS, CACHED_STATE, FAILOVER_MEMPOOL
     init_db()
     load_cached_files()
 
@@ -124,9 +162,11 @@ def supernode_sync_loop():
                 if AUTHORIZED:
                     rsnap = requests.get(f"{seed}/api/state/snapshot?supernode_addr={SUPERNODE_ADDR}", timeout=5)
                     if rsnap.status_code == 200:
-                        CACHED_STATE = rsnap.json()
-                        with open(STATE_SNAPSHOT_FILE, "w", encoding="utf-8") as f:
-                            json.dump(CACHED_STATE, f)
+                        with STATE_LOCK:
+                            snap = rsnap.json()
+                            CACHED_STATE["balances"] = snap.get("balances", {})
+                            CACHED_STATE["supernodes"] = snap.get("supernodes", {})
+                            save_local_state()
 
                 if synced_this_round:
                     break
@@ -134,20 +174,22 @@ def supernode_sync_loop():
                 if seed == PRIMARY_HTTP:
                     PRIMARY_ONLINE = False
 
-        # FAILOVER AUTONOM: Daca nodul principal e offline, Super Nodul continua producerea blocurilor
         if not synced_this_round and AUTHORIZED:
-            last_b = get_last_block()
-            next_h = (last_b["height"] + 1) if last_b else 0
-            prev_h = last_b["current_hash"] if last_b else hashlib.sha256("bimbo-mainnet-genesis".encode()).hexdigest()
-            curr_h = hashlib.sha256(f"{next_h}{time.time()}{prev_h}{SUPERNODE_ADDR}".encode()).hexdigest()
-            save_blk({
-                "height": next_h,
-                "timestamp": time.strftime("%H:%M:%S"),
-                "transactions": [],
-                "previous_hash": prev_h,
-                "current_hash": curr_h,
-                "validator_supernode": SUPERNODE_ADDR
-            })
+            with STATE_LOCK:
+                last_b = get_last_block()
+                next_h = (last_b["height"] + 1) if last_b else 0
+                prev_h = last_b["current_hash"] if last_b else hashlib.sha256("bimbo-mainnet-genesis".encode()).hexdigest()
+                txs_to_mine = list(FAILOVER_MEMPOOL)
+                FAILOVER_MEMPOOL.clear()
+                curr_h = hashlib.sha256(f"{next_h}{time.time()}{prev_h}{SUPERNODE_ADDR}{len(txs_to_mine)}".encode()).hexdigest()
+                save_blk({
+                    "height": next_h,
+                    "timestamp": time.strftime("%H:%M:%S"),
+                    "transactions": txs_to_mine,
+                    "previous_hash": prev_h,
+                    "current_hash": curr_h,
+                    "validator_supernode": SUPERNODE_ADDR
+                })
         time.sleep(2.5)
 
 def handle_stratum_or_failover(conn):
@@ -169,21 +211,35 @@ def handle_stratum_or_failover(conn):
         req = json.loads(data.decode("utf-8").strip().splitlines()[0])
         method = req.get("method")
         req_id = req.get("id", 1)
+        last_b = get_last_block()
+        next_h = (last_b["height"] + 1) if last_b else 0
+        prev_h = last_b["current_hash"] if last_b else ("0" * 64)
+        merkle = hashlib.sha256(b"supernode_failover").hexdigest()
+
         if method == "mining.getwork":
-            last_b = get_last_block()
-            res = {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "height": (last_b["height"] + 1) if last_b else 0,
-                    "prev_hash": last_b["current_hash"] if last_b else ("0" * 64),
-                    "merkle_data": hashlib.sha256(b"failover").hexdigest(),
-                    "difficulty": 6
-                }
-            }
+            res = {"jsonrpc": "2.0", "id": req_id, "result": {"height": next_h, "prev_hash": prev_h, "merkle_data": merkle, "difficulty": GPU_DIFFICULTY}}
             conn.sendall((json.dumps(res) + "\n").encode("utf-8"))
-        else:
-            conn.sendall((json.dumps({"jsonrpc": "2.0", "id": req_id, "result": {"accepted": True, "mode": "supernode_failover"}}) + "\n").encode("utf-8"))
+        elif method == "mining.submit":
+            params = req.get("params", [])
+            miner_addr, nonce = params[0], int(params[2])
+            cand = bimbo_hash(next_h, prev_h, merkle, miner_addr, nonce)
+            if cand.startswith("0" * GPU_DIFFICULTY) and AUTHORIZED:
+                with STATE_LOCK:
+                    bals = CACHED_STATE.setdefault("balances", {})
+                    pool_u = int(bals.get(MINING_POOL_ADDR, 0))
+                    if pool_u >= GPU_BLOCK_REWARD:
+                        fee_u = (GPU_BLOCK_REWARD * 5) // 100
+                        miner_u = GPU_BLOCK_REWARD - fee_u
+                        bals[MINING_POOL_ADDR] = str(pool_u - GPU_BLOCK_REWARD)
+                        bals[FOUNDER_ADDR] = str(int(bals.get(FOUNDER_ADDR, 0)) + fee_u)
+                        pstats = CACHED_STATE.setdefault("pending_stats", {}).setdefault(miner_addr, {"pending_units": 0, "session_end": 0})
+                        pstats["pending_units"] = int(pstats.get("pending_units", 0)) + miner_u
+                        if int(time.time()) >= int(pstats.get("session_end", 0)):
+                            pstats["session_end"] = int(time.time()) + 172800
+                        save_local_state()
+                conn.sendall((json.dumps({"jsonrpc": "2.0", "id": req_id, "result": {"accepted": True, "hash": cand, "mode": "supernode_failover"}}) + "\n").encode("utf-8"))
+            else:
+                conn.sendall((json.dumps({"jsonrpc": "2.0", "id": req_id, "error": "Hash invalid"}) + "\n").encode("utf-8"))
     except Exception:
         pass
     finally:
@@ -197,17 +253,88 @@ def supernode_rpc_server():
     while True:
         conn, _ = srv.accept()
         threading.Thread(target=handle_stratum_or_failover, args=(conn,), daemon=True).start()
+@app.route('/api/wallet/send', methods=['POST'])
+def failover_send_tx():
+    if PRIMARY_ONLINE:
+        try:
+            r = requests.post(f"{PRIMARY_HTTP}/api/wallet/send", json=request.json, timeout=6)
+            return jsonify(r.json()), r.status_code
+        except Exception:
+            pass
+
+    if not AUTHORIZED:
+        return jsonify({"error": "Super Nod neautorizat pentru failover"}), 403
+
+    data = request.json or {}
+    sender = derive_addr(data.get("private_key", ""))
+    recipient = data.get("recipient", "").strip()
+    try:
+        amount_units = int(round(float(data.get("amount", 0)) * DECIMALS))
+    except Exception:
+        return jsonify({"error": "Suma invalida"}), 400
+
+    if not sender or not recipient.startswith("bm2c") or amount_units <= 0:
+        return jsonify({"error": "Date tranzactie invalide"}), 400
+
+    with STATE_LOCK:
+        bals = CACHED_STATE.setdefault("balances", {})
+        sender_u = int(bals.get(sender, 0))
+        fee_u = 0 if sender in [FOUNDER_ADDR, MINING_POOL_ADDR] else TX_FEE_UNITS
+        if sender_u < (amount_units + fee_u):
+            return jsonify({"error": "Fonduri insuficiente (inclusiv taxa 0.0001 BMC)"}), 400
+
+        bals[sender] = str(sender_u - amount_units - fee_u)
+        bals[recipient] = str(int(bals.get(recipient, 0)) + amount_units)
+
+        if fee_u > 0:
+            founder_share = fee_u // 2
+            sn_share = fee_u - founder_share
+            bals[FOUNDER_ADDR] = str(int(bals.get(FOUNDER_ADDR, 0)) + founder_share)
+            bals[SUPERNODE_ADDR] = str(int(bals.get(SUPERNODE_ADDR, 0)) + sn_share)
+
+        tx_id = hashlib.sha256(f"{sender}{recipient}{amount_units}{time.time()}".encode()).hexdigest()
+        tx_obj = {
+            "tx_id": tx_id,
+            "sender": sender,
+            "recipient": recipient,
+            "amount": f"{amount_units / DECIMALS:.8f}",
+            "fee": f"{fee_u / DECIMALS:.8f}",
+            "timestamp": time.strftime("%H:%M:%S"),
+            "validator_supernode": SUPERNODE_ADDR
+        }
+        FAILOVER_MEMPOOL.append(tx_obj)
+        FAILOVER_TXS.insert(0, tx_obj)
+        save_local_state()
+
+    return jsonify({"result": "success", "tx_id": tx_id, "mode": "supernode_failover"})
+
+@app.route('/api/wallet/state')
+def failover_wallet_state():
+    if PRIMARY_ONLINE:
+        try:
+            r = requests.get(f"{PRIMARY_HTTP}/api/wallet/state", params=request.args, timeout=4)
+            if r.status_code == 200:
+                return jsonify(r.json())
+        except Exception:
+            pass
+    addr = request.args.get("address", "").strip()
+    bal_units = int(CACHED_STATE.get("balances", {}).get(addr, 0))
+    pstats = CACHED_STATE.get("pending_stats", {}).get(addr, {})
+    return jsonify({
+        "balance": f"{bal_units / DECIMALS:.8f}",
+        "pending": f"{int(pstats.get('pending_units', 0)) / DECIMALS:.8f}",
+        "session_end": int(pstats.get("session_end", 0))
+    })
 
 @app.route('/api/node-status')
 def node_status():
     return jsonify({
-        "node_type": "Bimbo SuperNode (Full Archive + State Replication + Failover)",
+        "node_type": "Bimbo Autonomous SuperNode (Full Archive + Full TX/Mining Failover)",
         "authorized": AUTHORIZED,
         "primary_online": PRIMARY_ONLINE,
         "archived_blocks_total": get_max_h() + 1,
-        "known_peers": len(KNOWN_PEERS),
         "replicated_wallets": len(CACHED_STATE.get("balances", {})),
-        "collateral_details": SN_INFO
+        "failover_txs_processed": len(FAILOVER_TXS)
     })
 
 @app.route('/api/stats')
@@ -215,7 +342,7 @@ def failover_stats():
     return jsonify({
         "height": get_max_h() + 1,
         "distributed": "0.00000000 BMC",
-        "remaining": "13500000.00000000 BMC",
+        "remaining": f"{int(CACHED_STATE.get('balances', {}).get(MINING_POOL_ADDR, 0)) / DECIMALS:.8f} BMC",
         "active_supernodes": len(CACHED_STATE.get("supernodes", {})),
         "supernode_pool_remaining": "500,000 BMC"
     })
@@ -230,14 +357,12 @@ def failover_latest_blocks():
         conn.close()
     return jsonify(rows)
 
-@app.route('/api/wallet/state')
-def failover_wallet_state():
-    addr = request.args.get("address", "").strip()
-    bal_units = int(CACHED_STATE.get("balances", {}).get(addr, 0))
+@app.route('/api/failover-state', methods=['GET'])
+def export_failover_state():
     return jsonify({
-        "balance": f"{bal_units / 10**18:.8f}",
-        "pending": "0.00000000",
-        "session_end": 0
+        "balances": CACHED_STATE.get("balances", {}),
+        "pending_stats": CACHED_STATE.get("pending_stats", {}),
+        "failover_txs": FAILOVER_TXS
     })
 
 @app.route('/api/peers')

@@ -3,9 +3,8 @@
 
 * **Official Wallet & Cloud Miner:** https://bimbochain.com
 * **Block Explorer (BimboScan):** https://bimboscan.com
-* **Node & Miner Source Code:** https://github.com
-* **Client Wallet & Android APK:** https://github.com
-
+* **Node & Miner Source Code: https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner
+* **Client Wallet & Android APK:** https://github.com/bimbochainnetwork-gif/BimboWallet-Client/releases/tag/V1.0.0
 ---
 
 ## 1. Executive Summary

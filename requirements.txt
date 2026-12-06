@@ -1,4 +1,6 @@
 flask
 requests
+ecdsa
+base58
 numpy
 pyopencl

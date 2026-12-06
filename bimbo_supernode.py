@@ -1,4 +1,4 @@
-# Bimbo Chain - Full Archive SuperNode (Unlimited Blocks + Autonomous P2P Failover)
+# Bimbo Chain - Full Archive SuperNode (Unlimited Blocks + State Replication + Failover)
 import os
 import json
 import time
@@ -17,6 +17,7 @@ LOCAL_WEB_PORT = 15497
 LOCAL_RPC_PORT = 50002
 DB_FILE = "bimbo_supernode_unlimited.db"
 PEERS_CACHE_FILE = "supernode_peers.json"
+STATE_SNAPSHOT_FILE = "supernode_state_snapshot.json"
 
 app = Flask(__name__)
 DB_LOCK = threading.Lock()
@@ -24,6 +25,7 @@ AUTHORIZED = False
 PRIMARY_ONLINE = True
 SN_INFO = {}
 KNOWN_PEERS = []
+CACHED_STATE = {"balances": {}, "supernodes": {}}
 
 def init_db():
     with DB_LOCK:
@@ -64,15 +66,25 @@ def get_seed_urls():
             urls.append(u)
     return urls
 
-def supernode_sync_loop():
-    global AUTHORIZED, SN_INFO, PRIMARY_ONLINE, KNOWN_PEERS
-    init_db()
+def load_cached_files():
+    global KNOWN_PEERS, CACHED_STATE
     if os.path.exists(PEERS_CACHE_FILE):
         try:
             with open(PEERS_CACHE_FILE, "r", encoding="utf-8") as f:
                 KNOWN_PEERS = json.load(f)
         except Exception:
             KNOWN_PEERS = []
+    if os.path.exists(STATE_SNAPSHOT_FILE):
+        try:
+            with open(STATE_SNAPSHOT_FILE, "r", encoding="utf-8") as f:
+                CACHED_STATE = json.load(f)
+        except Exception:
+            CACHED_STATE = {"balances": {}, "supernodes": {}}
+
+def supernode_sync_loop():
+    global AUTHORIZED, SN_INFO, PRIMARY_ONLINE, KNOWN_PEERS, CACHED_STATE
+    init_db()
+    load_cached_files()
 
     while True:
         synced_this_round = False
@@ -108,11 +120,21 @@ def supernode_sync_loop():
                     for b in rb.json():
                         save_blk(b)
                     synced_this_round = True
+
+                if AUTHORIZED:
+                    rsnap = requests.get(f"{seed}/api/state/snapshot?supernode_addr={SUPERNODE_ADDR}", timeout=5)
+                    if rsnap.status_code == 200:
+                        CACHED_STATE = rsnap.json()
+                        with open(STATE_SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+                            json.dump(CACHED_STATE, f)
+
+                if synced_this_round:
                     break
             except Exception:
                 if seed == PRIMARY_HTTP:
                     PRIMARY_ONLINE = False
 
+        # FAILOVER AUTONOM: Daca nodul principal e offline, Super Nodul continua producerea blocurilor
         if not synced_this_round and AUTHORIZED:
             last_b = get_last_block()
             next_h = (last_b["height"] + 1) if last_b else 0
@@ -179,12 +201,43 @@ def supernode_rpc_server():
 @app.route('/api/node-status')
 def node_status():
     return jsonify({
-        "node_type": "Bimbo SuperNode (Full Archive + Autonomous Failover)",
+        "node_type": "Bimbo SuperNode (Full Archive + State Replication + Failover)",
         "authorized": AUTHORIZED,
         "primary_online": PRIMARY_ONLINE,
         "archived_blocks_total": get_max_h() + 1,
         "known_peers": len(KNOWN_PEERS),
+        "replicated_wallets": len(CACHED_STATE.get("balances", {})),
         "collateral_details": SN_INFO
+    })
+
+@app.route('/api/stats')
+def failover_stats():
+    return jsonify({
+        "height": get_max_h() + 1,
+        "distributed": "0.00000000 BMC",
+        "remaining": "13500000.00000000 BMC",
+        "active_supernodes": len(CACHED_STATE.get("supernodes", {})),
+        "supernode_pool_remaining": "500,000 BMC"
+    })
+
+@app.route('/api/latest-blocks')
+def failover_latest_blocks():
+    max_h = get_max_h()
+    start_h = max(0, max_h - 9)
+    with DB_LOCK:
+        conn = sqlite3.connect(DB_FILE)
+        rows = [json.loads(r[0]) for r in conn.execute("SELECT raw_json FROM blocks WHERE height BETWEEN ? AND ? ORDER BY height DESC", (start_h, max_h)).fetchall()]
+        conn.close()
+    return jsonify(rows)
+
+@app.route('/api/wallet/state')
+def failover_wallet_state():
+    addr = request.args.get("address", "").strip()
+    bal_units = int(CACHED_STATE.get("balances", {}).get(addr, 0))
+    return jsonify({
+        "balance": f"{bal_units / 10**18:.8f}",
+        "pending": "0.00000000",
+        "session_end": 0
     })
 
 @app.route('/api/peers')

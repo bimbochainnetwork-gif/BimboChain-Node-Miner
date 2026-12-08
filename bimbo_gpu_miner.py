@@ -1,4 +1,3 @@
-# Bimbo Chain - Official GPU (OpenCL) & CPU Miner (Global Live Testnet / Mainnet)
 import json
 import time
 import hashlib
@@ -6,8 +5,10 @@ import socket
 import requests
 
 MINER_ADDR = "bm2cPUNE_AICI_ADRESA_TA"
+SEED_HTTP_NODES = ["https://bimbochain.com"]
 RPC_NODES = [("bimborpc.com", 50002)]
 GPU_BATCH_SIZE = 2_000_000
+RAM_BATCH_SIZE = 250_000
 
 OPENCL_KERNEL = """
 inline uint rotr(uint x, uint n) { return (x >> n) | (x << (32 - n)); }
@@ -122,7 +123,6 @@ __kernel void bimbo_gpu_mine(
     }
 }
 """
-
 def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
     payload = f"{height}:{prev_hash}:{merkle_data}:{miner_addr}:{nonce}".encode("utf-8")
     round1 = hashlib.sha256(payload).digest()
@@ -130,21 +130,34 @@ def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
     return hashlib.sha256(mixed).hexdigest()
 
 def refresh_rpc_nodes():
-    global RPC_NODES
-    try:
-        r = requests.get("https://bimbochain.com", timeout=4)
-        if r.status_code == 200:
-            nodes = [("bimborpc.com", 50002)]
-            for p in r.json().get("peers", []):
-                if p.get("role") == "supernode":
-                    nodes.append((p["rpc_host"], int(p.get("rpc_port", 50002))))
-            RPC_NODES = nodes
-    except Exception:
-        pass
+    global RPC_NODES, SEED_HTTP_NODES
+    discovered_rpc = [("bimborpc.com", 50002)]
+    discovered_http = list(SEED_HTTP_NODES)
+
+    for base_url in list(SEED_HTTP_NODES):
+        try:
+            r = requests.get(f"{base_url.rstrip('/')}/api/peers", timeout=4)
+            if r.status_code == 200:
+                data = r.json()
+                for p in data.get("peers", []):
+                    if p.get("role") in ("supernode", "simple"):
+                        host = p.get("rpc_host")
+                        port = int(p.get("rpc_port", 50002))
+                        if host and (host, port) not in discovered_rpc:
+                            discovered_rpc.append((host, port))
+                        h_url = p.get("http_url", "").rstrip("/")
+                        if h_url and h_url not in discovered_http:
+                            discovered_http.append(h_url)
+                if len(discovered_rpc) > 1:
+                    RPC_NODES = discovered_rpc
+                    SEED_HTTP_NODES = discovered_http
+                    return
+        except Exception:
+            continue
 
 def rpc_call(method, params=None):
     payload = (json.dumps({"jsonrpc": "2.0", "method": method, "params": params or [], "id": 1}) + "\n").encode()
-    for host, port in RPC_NODES:
+    for host, port in list(RPC_NODES):
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 s.settimeout(5.0)
@@ -154,9 +167,39 @@ def rpc_call(method, params=None):
         except Exception:
             continue
     refresh_rpc_nodes()
+    for host, port in list(RPC_NODES):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.settimeout(5.0)
+                s.connect((host, port))
+                s.sendall(payload)
+                return json.loads(s.recv(8192).decode().strip())
+        except Exception:
+            continue
     raise ConnectionError("Niciun nod RPC disponibil momentan")
 
-def mine_gpu_or_cpu():
+def mine_with_cpu_and_ram(h, ph, md, diff, start_nonce):
+    target = "0" * diff
+    prefix_bytes = f"{h}:{ph}:{md}:{MINER_ADDR}:".encode("utf-8")
+    base_sha = hashlib.sha256(prefix_bytes)
+
+    ram_nonce_pool = [
+        (n, str(n).encode("utf-8"))
+        for n in range(start_nonce, start_nonce + RAM_BATCH_SIZE)
+    ]
+
+    for n, n_bytes in ram_nonce_pool:
+        r1_ctx = base_sha.copy()
+        r1_ctx.update(n_bytes)
+        round1 = r1_ctx.digest()
+        mixed = bytes([b ^ 0x5A for b in round1]) + n_bytes
+        digest_hex = hashlib.sha256(mixed).hexdigest()
+        if digest_hex.startswith(target):
+            return n, start_nonce + RAM_BATCH_SIZE
+
+    return None, start_nonce + RAM_BATCH_SIZE
+
+def mine_gpu_or_cpu_ram():
     refresh_rpc_nodes()
     try:
         import pyopencl as cl
@@ -201,23 +244,22 @@ def mine_gpu_or_cpu():
                 time.sleep(2.0)
 
     except Exception as gpu_err:
-        print(f"[CPU FALLBACK] OpenCL indisponibil ({gpu_err}), rulez pe CPU...", flush=True)
+        print(f"[CPU + RAM FALLBACK] OpenCL indisponibil ({gpu_err}), rulez pe CPU + RAM...", flush=True)
         nonce = 1
         while True:
             try:
                 work = rpc_call("mining.getwork").get("result", {})
                 h, ph, md, diff = work["height"], work["prev_hash"], work["merkle_data"], int(work["difficulty"])
-                target = "0" * diff
-                for _ in range(100000):
-                    if bimbo_algorithm_hash(h, ph, md, MINER_ADDR, nonce).startswith(target):
-                        res = rpc_call("mining.submit", [MINER_ADDR, h, nonce])
-                        print(f"[CPU BLOC MINAT #{h}] Raspuns server: {res}", flush=True)
-                        break
-                    nonce += 1
+                win_nonce, next_nonce = mine_with_cpu_and_ram(h, ph, md, diff, nonce)
+                if win_nonce is not None:
+                    res = rpc_call("mining.submit", [MINER_ADDR, h, win_nonce])
+                    print(f"[CPU+RAM BLOC MINAT #{h}] Raspuns server: {res}", flush=True)
+                nonce = next_nonce
             except Exception as e:
-                print(f"[CPU MINER] Reconectare: {e}", flush=True)
+                print(f"[CPU+RAM MINER] Reconectare: {e}", flush=True)
                 time.sleep(2.0)
 
 if __name__ == "__main__":
-    print(f"Pornire miner GPU/CPU Bimbo Protocol pentru {MINER_ADDR}...", flush=True)
-    mine_gpu_or_cpu()
+    print(f"Pornire miner GPU/CPU/RAM Bimbo Protocol pentru {MINER_ADDR}...", flush=True)
+    mine_gpu_or_cpu_ram()
+

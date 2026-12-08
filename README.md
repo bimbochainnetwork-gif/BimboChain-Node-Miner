@@ -15,7 +15,7 @@
 * **Mining Pool Allocation:** `13,500,000 BMC`
 * **Developer / Ecosystem Reserve:** `7,500,000 BMC`
 * **Proof-of-Work Algorithm:** `BimboHash` (`SHA-256 -> XOR 0x5A -> SHA-256`)
-* Consensus & Architecture: Active-Active Parallel Nodes (Deterministic Fork Choice & Local ECDSA secp256k1 Validation)
+* **Consensus & Architecture: Active-Active Parallel Nodes (Deterministic Fork Choice & Local ECDSA secp256k1 Validation)
 * **GPU Block Reward:** `0.00002000 BMC` (48h pending lock, 5% pool fee)
 * **Transaction Fee:** `0.0001 BMC` (50% Founder / 50% Active SuperNodes)
 

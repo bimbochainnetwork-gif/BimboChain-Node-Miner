@@ -34,7 +34,7 @@ python bimbo_gpu_miner.py
 
 ## 2. Simple Community Node (`bimbo_simple_node.py`)
 
-Lightweight pruned validator and relay node (Zero Rewards / no fee eligibility) storing the latest **10,000 blocks** locally, running a Stratum RPC relay (`port 50002`) and local HTTP API (`port 15497`) with parallel transaction broadcast and autonomous local chain failover if seed nodes go offline.
+Full-capable Community Relay & Validator Node (**Zero Rewards / no fee eligibility**). Acts as a parallel network server capable of syncing blocks and balance snapshots, relaying and broadcasting wallet transactions in parallel, serving Stratum RPC miners (`port 50002`) and HTTP API requests (`port 15497`), and keeping the chain running autonomously in failover mode if the primary server goes offline.
 
 ```bash
 pip install flask requests
@@ -55,3 +55,4 @@ pip install flask requests
 # Edit SUPERNODE_ADDR = "bm2cYOUR_SUPERNODE_ADDRESS" inside bimbo_supernode.py
 python bimbo_supernode.py
 ```
+

@@ -15,6 +15,7 @@
 * **Mining Pool Allocation:** `13,500,000 BMC`
 * **Developer / Ecosystem Reserve:** `7,500,000 BMC`
 * **Proof-of-Work Algorithm:** `BimboHash` (`SHA-256 -> XOR 0x5A -> SHA-256`)
+* Consensus & Architecture: Active-Active Parallel Nodes (Deterministic Fork Choice & Local ECDSA secp256k1 Validation)
 * **GPU Block Reward:** `0.00002000 BMC` (48h pending lock, 5% pool fee)
 * **Transaction Fee:** `0.0001 BMC` (50% Founder / 50% Active SuperNodes)
 
@@ -37,7 +38,7 @@ python bimbo_gpu_miner.py
 Full-capable Community Validator & Relay Node (**Zero Rewards / no transaction fee share**). Acts as a parallel network server that validates and broadcasts transactions, syncs blocks and balance snapshots, serves Stratum RPC miners (`port 50002`) and HTTP API requests (`port 15497`), and keeps the chain running autonomously in failover mode if the primary server goes offline.
 
 ```bash
-pip install flask requests
+pip install flask requests ecdsa base58
 python bimbo_simple_node.py
 ```
 
@@ -51,7 +52,7 @@ Full-capable Validator, Relay & Unlimited SQLite Archive Node with automatic P2P
 * **Rewards:** Proportional share of 50% of all network transaction fees.
 
 ```bash
-pip install flask requests
+pip install flask requests ecdsa base58
 # Edit SUPERNODE_ADDR = "bm2cYOUR_SUPERNODE_ADDRESS" inside bimbo_supernode.py
 python bimbo_supernode.py
 ```

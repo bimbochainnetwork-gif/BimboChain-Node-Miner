@@ -34,7 +34,7 @@ python bimbo_gpu_miner.py
 
 ## 2. Simple Community Node (`bimbo_simple_node.py`)
 
-Full-capable Community Relay & Validator Node (**Zero Rewards / no fee eligibility**). Acts as a parallel network server capable of syncing blocks and balance snapshots, relaying and broadcasting wallet transactions in parallel, serving Stratum RPC miners (`port 50002`) and HTTP API requests (`port 15497`), and keeping the chain running autonomously in failover mode if the primary server goes offline.
+Full-capable Community Validator & Relay Node (**Zero Rewards / no transaction fee share**). Acts as a parallel network server that validates and broadcasts transactions, syncs blocks and balance snapshots, serves Stratum RPC miners (`port 50002`) and HTTP API requests (`port 15497`), and keeps the chain running autonomously in failover mode if the primary server goes offline.
 
 ```bash
 pip install flask requests
@@ -45,7 +45,7 @@ python bimbo_simple_node.py
 
 ## 3. Full Archive SuperNode (`bimbo_supernode.py`)
 
-Unlimited SQLite block archive node with automatic P2P peer discovery, balance/state snapshots, Stratum RPC failover, parallel transaction propagation, and autonomous block production if the primary seed goes offline.
+Full-capable Validator, Relay & Unlimited SQLite Archive Node with automatic P2P peer discovery, balance/state snapshots, Stratum RPC failover, parallel transaction validation/propagation, and autonomous block production if the primary seed goes offline. Performs the same core validation and relay duties as a Simple Community Node, while earning transaction fee rewards.
 
 * **Requirements:** `25,000 BMC` locked + `$50,000` BTC collateral locked for 3–6 years via BimboWallet.
 * **Rewards:** Proportional share of 50% of all network transaction fees.
@@ -55,4 +55,3 @@ pip install flask requests
 # Edit SUPERNODE_ADDR = "bm2cYOUR_SUPERNODE_ADDRESS" inside bimbo_supernode.py
 python bimbo_supernode.py
 ```
-

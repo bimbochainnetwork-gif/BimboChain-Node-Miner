@@ -403,10 +403,7 @@ def handle_electrum_client(conn):
                                             send_ts = ms["session_end"] if (ms and now_ts < ms["session_end"]) else (now_ts + 172800)
                                             b_claimed = ms["bonus_claimed"] if ms else 0
                                             db.execute("INSERT OR REPLACE INTO miner_stats VALUES (?, ?, ?, ?)", (miner_addr, send_ts, str(pend), b_claimed)) 
-    
-
-
-    reward_paid = miner_units / DECIMALS_MULTIPLIER
+                                            reward_paid = miner_units / DECIMALS_MULTIPLIER
 
                                         new_block = {
                                             "height": current_height,

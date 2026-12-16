@@ -1,5 +1,6 @@
 import json
 import time
+import random
 import hashlib
 import socket
 import requests
@@ -94,7 +95,7 @@ __kernel void bimbo_gpu_mine(
     __global ulong *found_nonce,
     __global uint *found_flag
 ) {
-    if (*found_flag != 0) return;
+    if (*found_flag != 0 || prefix_len > 220) return;
     ulong nonce = start_nonce + get_global_id(0);
     uchar payload[256];
     for (uint i = 0; i < prefix_len; ++i) payload[i] = prefix[i];
@@ -123,6 +124,7 @@ __kernel void bimbo_gpu_mine(
     }
 }
 """
+
 def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
     payload = f"{height}:{prev_hash}:{merkle_data}:{miner_addr}:{nonce}".encode("utf-8")
     round1 = hashlib.sha256(payload).digest()
@@ -177,30 +179,25 @@ def rpc_call(method, params=None):
         except Exception:
             continue
     raise ConnectionError("Niciun nod RPC disponibil momentan")
-
 def mine_with_cpu_and_ram(h, ph, md, diff, start_nonce):
     target = "0" * diff
     prefix_bytes = f"{h}:{ph}:{md}:{MINER_ADDR}:".encode("utf-8")
     base_sha = hashlib.sha256(prefix_bytes)
 
-    ram_nonce_pool = [
-        (n, str(n).encode("utf-8"))
-        for n in range(start_nonce, start_nonce + RAM_BATCH_SIZE)
-    ]
-
-    for n, n_bytes in ram_nonce_pool:
+    for n in range(start_nonce, start_nonce + RAM_BATCH_SIZE):
+        n_bytes = str(n).encode("utf-8")
         r1_ctx = base_sha.copy()
         r1_ctx.update(n_bytes)
         round1 = r1_ctx.digest()
         mixed = bytes([b ^ 0x5A for b in round1]) + n_bytes
-        digest_hex = hashlib.sha256(mixed).hexdigest()
-        if digest_hex.startswith(target):
+        if hashlib.sha256(mixed).hexdigest().startswith(target):
             return n, start_nonce + RAM_BATCH_SIZE
 
     return None, start_nonce + RAM_BATCH_SIZE
 
 def mine_gpu_or_cpu_ram():
     refresh_rpc_nodes()
+    last_refresh = time.time()
     try:
         import pyopencl as cl
         import numpy as np
@@ -210,11 +207,20 @@ def mine_gpu_or_cpu_ram():
         prg = cl.Program(ctx, OPENCL_KERNEL).build()
         print(f"[GPU MINER] Placa video activa: {devs[0].name.strip()}", flush=True)
 
-        nonce = 1
+        nonce = random.randint(1, 10_000_000)
+        last_height = -1
         while True:
             try:
+                if time.time() - last_refresh > 60:
+                    refresh_rpc_nodes()
+                    last_refresh = time.time()
+
                 work = rpc_call("mining.getwork").get("result", {})
                 h, ph, md, diff = work["height"], work["prev_hash"], work["merkle_data"], int(work["difficulty"])
+                if h != last_height:
+                    nonce = random.randint(1, 10_000_000)
+                    last_height = h
+
                 prefix_bytes = np.frombuffer(f"{h}:{ph}:{md}:{MINER_ADDR}:".encode("utf-8"), dtype=np.uint8)
                 found_nonce = np.zeros(1, dtype=np.uint64)
                 found_flag = np.zeros(1, dtype=np.uint32)
@@ -238,6 +244,10 @@ def mine_gpu_or_cpu_ram():
                     if bimbo_algorithm_hash(h, ph, md, MINER_ADDR, win_nonce).startswith("0" * diff):
                         res = rpc_call("mining.submit", [MINER_ADDR, h, win_nonce])
                         print(f"[GPU BLOC MINAT #{h}] Raspuns server: {res}", flush=True)
+                        if not res.get("result", {}).get("accepted") and "Rata fixa" in str(res.get("result", {}).get("reason", "")):
+                            time.sleep(60)
+                    nonce = random.randint(1, 10_000_000)
+                    continue
                 nonce += GPU_BATCH_SIZE
             except Exception as e:
                 print(f"[GPU MINER] Reconectare: {e}", flush=True)
@@ -245,16 +255,29 @@ def mine_gpu_or_cpu_ram():
 
     except Exception as gpu_err:
         print(f"[CPU + RAM FALLBACK] OpenCL indisponibil ({gpu_err}), rulez pe CPU + RAM...", flush=True)
-        nonce = 1
+        nonce = random.randint(1, 10_000_000)
+        last_height = -1
         while True:
             try:
+                if time.time() - last_refresh > 60:
+                    refresh_rpc_nodes()
+                    last_refresh = time.time()
+
                 work = rpc_call("mining.getwork").get("result", {})
                 h, ph, md, diff = work["height"], work["prev_hash"], work["merkle_data"], int(work["difficulty"])
+                if h != last_height:
+                    nonce = random.randint(1, 10_000_000)
+                    last_height = h
+
                 win_nonce, next_nonce = mine_with_cpu_and_ram(h, ph, md, diff, nonce)
                 if win_nonce is not None:
                     res = rpc_call("mining.submit", [MINER_ADDR, h, win_nonce])
                     print(f"[CPU+RAM BLOC MINAT #{h}] Raspuns server: {res}", flush=True)
-                nonce = next_nonce
+                    if not res.get("result", {}).get("accepted") and "Rata fixa" in str(res.get("result", {}).get("reason", "")):
+                        time.sleep(60)
+                    nonce = random.randint(1, 10_000_000)
+                else:
+                    nonce = next_nonce
             except Exception as e:
                 print(f"[CPU+RAM MINER] Reconectare: {e}", flush=True)
                 time.sleep(2.0)
@@ -262,4 +285,3 @@ def mine_gpu_or_cpu_ram():
 if __name__ == "__main__":
     print(f"Pornire miner GPU/CPU/RAM Bimbo Protocol pentru {MINER_ADDR}...", flush=True)
     mine_gpu_or_cpu_ram()
-

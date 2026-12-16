@@ -23,14 +23,16 @@ PEERS_CACHE_FILE = "supernode_peers.json"
 # ==============================================================================
 
 DECIMALS_MULTIPLIER = 10**18
-MINING_POOL_ADDR = "bm2cgTidRkaeV8K66w1pXkGqGv2A7v1942m8zx"
+MINING_POOL_ADDR = "bm2c13keFG6xSyAVDCN2msttqaJa81Cbvv4UV"
 MINING_POOL_SUPPLY = 13500000 * DECIMALS_MULTIPLIER
-FOUNDER_ADDR = "bm2cgFndR3pA1kM47wXbWzQo9L1XJuL1855u7x"
+FOUNDER_ADDR = "bm2c4D1reuFZth8GKhSEMqMzYeXikdJ6kmk51"
 FOUNDER_SUPPLY = 7500000 * DECIMALS_MULTIPLIER
 
-GPU_DIFFICULTY = 6
+GPU_DIFFICULTY = 5
 GPU_BLOCK_REWARD = int(0.00002000 * DECIMALS_MULTIPLIER)
 GPU_POOL_FEE_PERCENT = 5
+MINER_COOLDOWN_SECONDS = 36000  # 10 ore intre sesiuni recompensate per adresa
+LOCK_DURATION_48H = 172800      # 48 ore blocare dupa fiecare sesiune
 TX_FEE_UNITS = int(0.00010000 * DECIMALS_MULTIPLIER)
 SUPERNODE_MAX_DEV_POOL_UNITS = 500000 * DECIMALS_MULTIPLIER
 
@@ -153,7 +155,6 @@ def verify_client_signature(pub_hex, message_str, sig_hex):
         return vk.verify(sig_bytes, message_str.encode('utf-8'), hashfunc=hashlib.sha256)
     except Exception:
         return False
-
 def get_seed_urls():
     urls = [PRIMARY_HTTP]
     for p in KNOWN_PEERS:
@@ -180,6 +181,8 @@ def process_signed_transaction(pub_hex, sig_hex, ts, to_addr, raw_amount, broadc
     from_addr = derive_address_from_pub_key(pub_hex)
     if not from_addr or not to_addr.startswith("bm2c") or amount_units <= 0:
         return False, "Date tranzactie invalide", 400
+    if from_addr == to_addr:
+        return False, "Nu poti trimite catre aceeasi adresa", 400
 
     if abs(int(time.time()) - ts) > 300:
         return False, "Tranzactie expirata (verifica ceasul dispozitivului)", 400
@@ -339,7 +342,6 @@ def supernode_sync_loop():
                 conn.commit()
                 conn.close()
         time.sleep(2.5)
-
 def handle_stratum_or_failover(conn):
     conn.settimeout(30.0)
     buffer = ""
@@ -391,36 +393,39 @@ def handle_stratum_or_failover(conn):
                                 else:
                                     candidate_hash = bimbo_algorithm_hash(current_height, prev_hash, tx_summary, miner_addr, nonce)
                                     if candidate_hash.startswith("0" * GPU_DIFFICULTY):
-                                        tx_to_mine = MEMPOOL.copy()
-                                        MEMPOOL.clear()
-                                        reward_paid = 0
                                         now_ts = int(time.time())
-                                        pool_bal = db_get_balance(db, MINING_POOL_ADDR)
-                                        if pool_bal >= GPU_BLOCK_REWARD:
-                                            db_set_balance(db, MINING_POOL_ADDR, pool_bal - GPU_BLOCK_REWARD)
-                                            fee_units = (GPU_BLOCK_REWARD * GPU_POOL_FEE_PERCENT) // 100
-                                            miner_units = GPU_BLOCK_REWARD - fee_units
-                                            db_set_balance(db, FOUNDER_ADDR, db_get_balance(db, FOUNDER_ADDR) + fee_units)
+                                        ms = db.execute("SELECT * FROM miner_stats WHERE address = ?", (miner_addr,)).fetchone()
+                                        if ms and (ms["session_end"] - now_ts) > (LOCK_DURATION_48H - MINER_COOLDOWN_SECONDS):
+                                            rem_h = int((ms["session_end"] - now_ts - (LOCK_DURATION_48H - MINER_COOLDOWN_SECONDS)) // 3600) + 1
+                                            res = {"jsonrpc": "2.0", "result": {"accepted": False, "reason": f"Rata fixa activa: urmatoarea recompensa peste ~{rem_h}h"}, "id": req_id}
+                                        else:
+                                            tx_to_mine = MEMPOOL.copy()
+                                            MEMPOOL.clear()
+                                            reward_paid = 0
+                                            pool_bal = db_get_balance(db, MINING_POOL_ADDR)
+                                            if pool_bal >= GPU_BLOCK_REWARD:
+                                                db_set_balance(db, MINING_POOL_ADDR, pool_bal - GPU_BLOCK_REWARD)
+                                                fee_units = (GPU_BLOCK_REWARD * GPU_POOL_FEE_PERCENT) // 100
+                                                miner_units = GPU_BLOCK_REWARD - fee_units
+                                                db_set_balance(db, FOUNDER_ADDR, db_get_balance(db, FOUNDER_ADDR) + fee_units)
 
-                                            ms = db.execute("SELECT * FROM miner_stats WHERE address = ?", (miner_addr,)).fetchone()
-                                            pend = (int(ms["pending_units"]) if ms else 0) + miner_units
-                                            send_ts = ms["session_end"] if (ms and now_ts < ms["session_end"]) else (now_ts + 172800)
-                                            b_claimed = ms["bonus_claimed"] if ms else 0
-                                            db.execute("INSERT OR REPLACE INTO miner_stats VALUES (?, ?, ?, ?)", (miner_addr, send_ts, str(pend), b_claimed))
-                                            reward_paid = miner_units / DECIMALS_MULTIPLIER
+                                                pend = (int(ms["pending_units"]) if ms else 0) + miner_units
+                                                b_claimed = ms["bonus_claimed"] if ms else 0
+                                                db.execute("INSERT OR REPLACE INTO miner_stats VALUES (?, ?, ?, ?)", (miner_addr, now_ts + LOCK_DURATION_48H, str(pend), b_claimed))
+                                                reward_paid = miner_units / DECIMALS_MULTIPLIER
 
-                                        new_block = {
-                                            "height": current_height,
-                                            "timestamp": time.strftime("%H:%M:%S"),
-                                            "transactions": tx_to_mine,
-                                            "previous_hash": prev_hash,
-                                            "current_hash": candidate_hash,
-                                            "miner": miner_addr,
-                                            "nonce": nonce
-                                        }
-                                        db.execute("INSERT INTO blocks VALUES (?, ?, ?, ?, ?)", (current_height, new_block["timestamp"], candidate_hash, prev_hash, json.dumps(new_block)))
-                                        db.commit()
-                                        res = {"jsonrpc": "2.0", "result": {"accepted": True, "hash": candidate_hash, "reward": reward_paid}, "id": req_id}
+                                            new_block = {
+                                                "height": current_height,
+                                                "timestamp": time.strftime("%H:%M:%S"),
+                                                "transactions": tx_to_mine,
+                                                "previous_hash": prev_hash,
+                                                "current_hash": candidate_hash,
+                                                "miner": miner_addr,
+                                                "nonce": nonce
+                                            }
+                                            db.execute("INSERT INTO blocks VALUES (?, ?, ?, ?, ?)", (current_height, new_block["timestamp"], candidate_hash, prev_hash, json.dumps(new_block)))
+                                            db.commit()
+                                            res = {"jsonrpc": "2.0", "result": {"accepted": True, "hash": candidate_hash, "reward": reward_paid, "lock_hours": 48}, "id": req_id}
                                     else:
                                         res = {"jsonrpc": "2.0", "result": {"accepted": False, "reason": "Hash invalid"}, "id": req_id}
                     else:
@@ -442,7 +447,6 @@ def supernode_rpc_server():
     while True:
         conn, _ = srv.accept()
         threading.Thread(target=handle_stratum_or_failover, args=(conn,), daemon=True).start()
-
 @app.route('/api/node-status')
 def node_status():
     conn = get_db()

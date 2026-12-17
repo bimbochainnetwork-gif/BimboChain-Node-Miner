@@ -2,7 +2,7 @@
 
 **A Hybrid Multi-Consensus Layer 1 Blockchain Combining GPU Proof-of-Work, BTC-Backed SuperNodes, Community Validator Nodes, and Mobile Cloud Mining**
 
-* **Network Status:** Pre-Launch (Public Testnet Live — Open Mainnet Block 0 Pending Activation)
+* **Network Status:** Open Mainnet Live
 * **Official Wallet & Cloud Miner:** (https://bimbochain.com)
 * **Block Explorer (BimboScan):** (https://bimboscan.com)
 * **Node & Miner Source Code:** [https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner)

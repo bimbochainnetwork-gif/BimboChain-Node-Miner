@@ -46,7 +46,7 @@ Unlike projects that rely on token inflation or continuous team token sales to f
 
 ### Anti-Dump Scarcity & Fee Mechanics
 
-*  **Fixed Block & Cycle Reward:** **0.0000200000 BMC** per valid PoW block or standard 10h mobile session (doubled to 0.0000400000 BMC** with the +6h boost).
+*  **Fixed Block & Cycle Reward:** **0.0000200000 BMC** per valid PoW block or standard 10h mobile session (doubled to **0.0000400000 BMC** with the +6h boost).
 
 * **48-Hour Pending Lock:** All newly mined rewards (both Proof-of-Work and Mobile Cloud Mining) enter a `Pending` state for **48 hours** before becoming transferable, preventing immediate market dumping.
 * **Transaction Fee:** `0.0001 BMC` per transaction (`50%` allocated to Founder / Core Infrastructure maintenance and `50%` distributed proportionally among active SuperNodes; `0%` for Simple Community Nodes).
@@ -74,7 +74,7 @@ Bimbo Chain unites four distinct operational layers into a single decentralized 
 ### 3.3. Community Simple Nodes (Permissionless Parallel Validators)
 
 * **Software:** `bimbo_simple_node.py` (open to anyone with zero capital or collateral required).
-* **Full Relay, Validation & Failover Role:** Community Simple Nodes operate as full-capable parallel network servers(`HTTP Port 15497` and `Stratum RPC Port 50002`) with **0% transaction fee share** (eligible for periodic **Community Pool airdrops** based on network uptime). They verify block hash integrity, synchronize balance snapshots (`/api/failover-state`), validate and broadcast wallet transactions in parallel across all known peers, serve Stratum RPC miners, and autonomously sustain local chain continuity in failover mode if the primary server becomes unreachable.
+* **Full Relay, Validation & Failover Role:** Community Simple Nodes operate as full-capable parallel network servers (`HTTP Port 15497` and `Stratum RPC Port 50002`) with **0% transaction fee share** (eligible for periodic **Community Pool airdrops** based on network uptime). They verify block hash integrity, synchronize balance snapshots (`/api/failover-state`), validate and broadcast wallet transactions in parallel across all known peers, serve Stratum RPC miners, and autonomously sustain local chain continuity in failover mode if the primary server becomes unreachable.
 
 ### 3.4. Mobile Cloud Mining (10h + 6h Bonus Sessions)
 
@@ -111,7 +111,7 @@ While Community Simple Nodes (`bimbo_simple_node.py`) operate with **0% automati
 - **Zero Mandatory Financial Entry:** Operating a Community Simple Node, mining via CPU/GPU/RAM, or participating in Mobile Cloud Mining requires **zero financial investment**.
 - **Optional SuperNode Tier:** Acquiring BMC from the dedicated SuperNode pool to operate a Collateralized Archive SuperNode is strictly optional and intended solely for long-term infrastructure backers who understand the multi-year lockup and pre-listing development timeline.
 
---
+---
 
 ## 6. Legal & Compliance
 

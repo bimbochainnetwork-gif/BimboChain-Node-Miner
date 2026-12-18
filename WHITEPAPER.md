@@ -46,7 +46,8 @@ Unlike projects that rely on token inflation or continuous team token sales to f
 
 ### Anti-Dump Scarcity & Fee Mechanics
 
-* **Fixed Block & Session Reward:** `0.00002000 BMC` per valid GPU/CPU block or mobile cloud mining cycle.
+*  **Fixed Block & Cycle Reward:** **0.0000200000 BMC** per valid PoW block or standard 10h mobile session (doubled to 0.0000400000 BMC** with the +6h boost).
+
 * **48-Hour Pending Lock:** All newly mined rewards (both Proof-of-Work and Mobile Cloud Mining) enter a `Pending` state for **48 hours** before becoming transferable, preventing immediate market dumping.
 * **Transaction Fee:** `0.0001 BMC` per transaction (`50%` allocated to Founder / Core Infrastructure maintenance and `50%` distributed proportionally among active SuperNodes; `0%` for Simple Community Nodes).
 
@@ -73,7 +74,7 @@ Bimbo Chain unites four distinct operational layers into a single decentralized 
 ### 3.3. Community Simple Nodes (Permissionless Parallel Validators)
 
 * **Software:** `bimbo_simple_node.py` (open to anyone with zero capital or collateral required).
-* **Full Relay, Validation & Failover Role:** Community Simple Nodes operate as full-capable parallel network servers (`HTTP Port 15497` and `Stratum RPC Port 50002`) with **Zero Rewards** (`0%` transaction fee share). They verify block hash integrity, synchronize balance snapshots (`/api/failover-state`), validate and broadcast wallet transactions in parallel across all known peers, serve Stratum RPC miners, and autonomously sustain local chain continuity in failover mode if the primary server becomes unreachable.
+* **Full Relay, Validation & Failover Role:** Community Simple Nodes operate as full-capable parallel network servers(`HTTP Port 15497` and `Stratum RPC Port 50002`) with **0% transaction fee share** (eligible for periodic **Community Pool airdrops** based on network uptime). They verify block hash integrity, synchronize balance snapshots (`/api/failover-state`), validate and broadcast wallet transactions in parallel across all known peers, serve Stratum RPC miners, and autonomously sustain local chain continuity in failover mode if the primary server becomes unreachable.
 
 ### 3.4. Mobile Cloud Mining (10h + 6h Bonus Sessions)
 
@@ -90,9 +91,29 @@ Bimbo Chain unites four distinct operational layers into a single decentralized 
 * **Native Address Format:** Base58Check encoded addresses prefixed with `bm2c`.
 * **Open-Source Auditability:** All node, miner, and client reference implementations are publicly verifiable on GitHub.
 
----
+## 5. Long-Term Vision, Emission Boosts & Community Governance (6–10 Year Horizon)
 
-## 5. Legal & Compliance
+### 5.1. Organic Distribution & Pre-Listing Maturity Phase (6–10 Years)
+Bimbo Chain ($BMC) is engineered as a long-term, community-driven Layer 1 ecosystem rather than a short-term speculative asset.
+- **No Immediate Exchange Listing:** The project prioritizes organic network growth, decentralized node expansion, and slow, fair distribution over a **6 to 10-year development horizon** before pursuing centralized exchange (CEX) listings.
+- **Anti-Speculation Focus:** During this multi-year maturity phase, the primary goal is testing real-world P2P resilience, expanding global node redundancy, and building an active user base without artificial market hype or immediate sell pressure.
+
+### 5.2. Mobile Cloud Mining Boost Mechanics
+To reward consistent daily participation and sustain the ad-backed liquidity engine, Mobile Cloud Mining uses a two-tier cycle reward structure:
+- **Standard Cycle (10 Hours):** Generates a base reward of **0.0000200000 BMC** per completed session.
+- **6-Hour Boost Extension (+6 Hours):** Activating the secondary reward advertisement extends the active cycle to **16 hours** and doubles the total cycle payout to **0.0000400000 BMC** (subject to the standard 48-hour pending lock).
+
+### 5.3. Community Simple Node Incentives (Periodic Airdrops)
+While Community Simple Nodes (`bimbo_simple_node.py`) operate with **0% automatic transaction fee share** to keep protocol routing lightweight and permissionless, active node operators remain eligible for periodic discretionary rewards:
+- **Community Airdrop Pool (500,000 BMC):** Dedicated to rewarding early Mainnet supporters, independent node operators who maintain consistent network uptime, and open-source contributors during the pre-listing growth phase.
+
+### 5.4. Voluntary Participation & Non-Custodial Freedom
+- **Zero Mandatory Financial Entry:** Operating a Community Simple Node, mining via CPU/GPU/RAM, or participating in Mobile Cloud Mining requires **zero financial investment**.
+- **Optional SuperNode Tier:** Acquiring BMC from the dedicated SuperNode pool to operate a Collateralized Archive SuperNode is strictly optional and intended solely for long-term infrastructure backers who understand the multi-year lockup and pre-listing development timeline.
+
+--
+
+## 6. Legal & Compliance
 
 * **Terms of Service:** (https://bimbochain.com)
 * **Privacy Policy:** (https://bimbochain.com)

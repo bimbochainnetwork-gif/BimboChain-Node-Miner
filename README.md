@@ -16,7 +16,7 @@
 * **Developer / Ecosystem Reserve:** `7,500,000 BMC`
 * **Proof-of-Work Algorithm:** `BimboHash` (`SHA-256 -> XOR 0x5A -> SHA-256`)
 * **Consensus & Architecture:** Active-Active Parallel Nodes (Deterministic Fork Choice & Local ECDSA secp256k1 Validation)
-  - **Block & Mobile Session Reward:** 0.0000200000 BMC per valid PoW block or 10h mobile session (doubled to 0.0000400000 BMC with the +6h boost; 48h pending lock)
+* **Block & Mobile Session Reward:** 0.0000200000 BMC per valid PoW block or 10h mobile session (doubled to 0.0000400000 BMC with the +6h boost; 48h pending lock)
 - **Roadmap & Listing Horizon:** 6–10 year organic distribution and network maturity phase prior to CEX listings
 
 * **Transaction Fee:** `0.0001 BMC` (50% Founder / 50% Active SuperNodes)

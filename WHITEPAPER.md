@@ -5,8 +5,8 @@
 * **Network Status:** Open Mainnet Live
 * **Official Wallet & Cloud Miner:** (https://bimbochain.com)
 * **Block Explorer (BimboScan):** (https://bimboscan.com)
-* **Node & Miner Source Code:** [https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner]
-* **Client Wallet & Android APK:** [https://github.com/bimbochainnetwork-gif/BimboWallet-Client]
+* **Node & Miner Source Code:** (https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner)
+* **Client Wallet & Android APK:** (https://github.com/bimbochainnetwork-gif/BimboWallet-Client)
 
 ---
 
@@ -19,7 +19,7 @@ Unlike projects that rely on token inflation or continuous team token sales to f
 * **Rewarded Mobile Cloud Mining** supported by integrated digital advertising (Google AdMob / AdSense), generating external fiat revenue to support project liquidity and infrastructure.
 * **Collateralized SuperNodes** backed by verifiable on-chain Bitcoin deposits (`$2.00 USD / BMC` ecosystem rate) and long-term token locks (3–6 years), reinforced by permissionless Community Validator Nodes for unbroken P2P continuity.
 
-*(Note: Bimbo Chain is currently in its **Open Mainnet Live** stage. GPU/CPU mining, Simple Community Nodes, and Full Archive SuperNodes will activate simultaneously on **Open Mainnet Live**
+*(Status Update: Bimbo Chain is currently in its **Open Mainnet Live** stage. GPU/CPU mining, Simple Community Nodes, Mobile Cloud Mining, and Full Archive SuperNodes are active and operational.)*
 
 ---
 
@@ -41,7 +41,8 @@ Unlike projects that rely on token inflation or continuous team token sales to f
 | **SuperNode Allocation** | `500,000 BMC` | `2.38%` | Dedicated pool for the maximum 20 Full Archive SuperNodes (`25,000 BMC` per node). |
 | **Marketing & Growth** | `500,000 BMC` | `2.38%` | Global adoption campaigns, strategic partnerships, and community expansion. |
 | **Strategic Reserve** | `500,000 BMC` | `2.38%` | Long-term network security buffer and unforeseen operational contingencies. |
-| **Community Airdrops** | `500,000 BMC` | `2.38%` | Rewards for early Public Testnet participants, testers, and community contributors. |
+Mainnet:
+| **Community Airdrops** | 500,000 BMC|2.38% | Rewards for early Mainnet participants, testers, and community contributors. |
 | **TOTAL HARD CAP** | **`21,000,000 BMC`** | **`100.00%`** | **Immutable, zero-inflation maximum supply.** |
 
 ### Anti-Dump Scarcity & Fee Mechanics

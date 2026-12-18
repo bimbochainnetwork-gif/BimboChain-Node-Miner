@@ -41,7 +41,6 @@ Unlike projects that rely on token inflation or continuous team token sales to f
 | **SuperNode Allocation** | `500,000 BMC` | `2.38%` | Dedicated pool for the maximum 20 Full Archive SuperNodes (`25,000 BMC` per node). |
 | **Marketing & Growth** | `500,000 BMC` | `2.38%` | Global adoption campaigns, strategic partnerships, and community expansion. |
 | **Strategic Reserve** | `500,000 BMC` | `2.38%` | Long-term network security buffer and unforeseen operational contingencies. |
-Mainnet:
 | **Community Airdrops** | 500,000 BMC|2.38% | Rewards for early Mainnet participants, testers, and community contributors. |
 | **TOTAL HARD CAP** | **`21,000,000 BMC`** | **`100.00%`** | **Immutable, zero-inflation maximum supply.** |
 

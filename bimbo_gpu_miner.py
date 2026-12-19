@@ -7,7 +7,7 @@ import requests
 
 MINER_ADDR = "bm2cPUNE_AICI_ADRESA_TA"
 SEED_HTTP_NODES = ["https://bimbochain.com"]
-RPC_NODES = [("fcztv-213-233-110-93.run.pinggy-free.link", 36375), ("bimborpc.com", 50002)]
+RPC_NODES = [("bindq-2a02-a58-9273-1c00-a284-1b83-d577-d412.run.pinggy-free.link", 44325), ("bimborpc.com", 50002)]
 GPU_BATCH_SIZE = 2_000_000
 RAM_BATCH_SIZE = 250_000
 
@@ -133,7 +133,7 @@ def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
 
 def refresh_rpc_nodes():
     global RPC_NODES, SEED_HTTP_NODES
- discovered_rpc = [("fcztv-213-233-110-93.run.pinggy-free.link", 36375), ("bimborpc.com", 50002)]
+     discovered_rpc = [("bindq-2a02-a58-9273-1c00-a284-1b83-d577-d412.run.pinggy-free.link", 44325), ("bimborpc.com", 50002)]
     discovered_http = list(SEED_HTTP_NODES)
 
     for base_url in list(SEED_HTTP_NODES):

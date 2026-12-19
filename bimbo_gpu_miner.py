@@ -133,7 +133,7 @@ def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
 
 def refresh_rpc_nodes():
     global RPC_NODES, SEED_HTTP_NODES
-        discovered_rpc = [("fcztv-213-233-110-93.run.pinggy-free.link", 36375), ("bimborpc.com", 50002)]
+ discovered_rpc = [("fcztv-213-233-110-93.run.pinggy-free.link", 36375), ("bimborpc.com", 50002)]
     discovered_http = list(SEED_HTTP_NODES)
 
     for base_url in list(SEED_HTTP_NODES):

@@ -4,3 +4,4 @@ ecdsa
 base58
 numpy
 pyopencl
+websocket-client

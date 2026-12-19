@@ -161,8 +161,8 @@ def _send_rpc_single(host, port, payload_str):
         import websocket
         ws = websocket.create_connection(host, timeout=6)
         try:
-       ws.send_binary(payload_str.encode("utf-8"))
-   resp = ws.recv()
+            ws.send_binary(payload_str.encode("utf-8"))
+            resp = ws.recv()
             if isinstance(resp, bytes):
                 resp = resp.decode("utf-8")
             return json.loads(resp.strip())

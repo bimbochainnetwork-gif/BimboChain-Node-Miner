@@ -7,7 +7,7 @@ import requests
 
 MINER_ADDR = "bm2cPUNE_AICI_ADRESA_TA"
 SEED_HTTP_NODES = ["https://bimbochain.com"]
-RPC_NODES = [("bindq-2a02-a58-9273-1c00-a284-1b83-d577-d412.run.pinggy-free.link", 44325), ("bimborpc.com", 50002)]
+RPC_NODES = [("wss://bimborpc.com", 443), ("bimborpc.com", 50002)]
 GPU_BATCH_SIZE = 2_000_000
 RAM_BATCH_SIZE = 250_000
 
@@ -124,7 +124,6 @@ __kernel void bimbo_gpu_mine(
     }
 }
 """
-
 def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
     payload = f"{height}:{prev_hash}:{merkle_data}:{miner_addr}:{nonce}".encode("utf-8")
     round1 = hashlib.sha256(payload).digest()
@@ -133,7 +132,7 @@ def bimbo_algorithm_hash(height, prev_hash, merkle_data, miner_addr, nonce):
 
 def refresh_rpc_nodes():
     global RPC_NODES, SEED_HTTP_NODES
-     discovered_rpc = [("bindq-2a02-a58-9273-1c00-a284-1b83-d577-d412.run.pinggy-free.link", 44325), ("bimborpc.com", 50002)]
+    discovered_rpc = [("wss://bimborpc.com", 443), ("bimborpc.com", 50002)]
     discovered_http = list(SEED_HTTP_NODES)
 
     for base_url in list(SEED_HTTP_NODES):
@@ -157,28 +156,40 @@ def refresh_rpc_nodes():
         except Exception:
             continue
 
+def _send_rpc_single(host, port, payload_str):
+    if host.startswith("ws://") or host.startswith("wss://"):
+        import websocket
+        ws = websocket.create_connection(host, timeout=6)
+        try:
+            ws.send(payload_str)
+            resp = ws.recv()
+            if isinstance(resp, bytes):
+                resp = resp.decode("utf-8")
+            return json.loads(resp.strip())
+        finally:
+            ws.close()
+    else:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(5.0)
+            s.connect((host, port))
+            s.sendall(payload_str.encode("utf-8"))
+            return json.loads(s.recv(8192).decode("utf-8").strip())
+
 def rpc_call(method, params=None):
-    payload = (json.dumps({"jsonrpc": "2.0", "method": method, "params": params or [], "id": 1}) + "\n").encode()
+    payload_str = json.dumps({"jsonrpc": "2.0", "method": method, "params": params or [], "id": 1}) + "\n"
     for host, port in list(RPC_NODES):
         try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.settimeout(5.0)
-                s.connect((host, port))
-                s.sendall(payload)
-                return json.loads(s.recv(8192).decode().strip())
+            return _send_rpc_single(host, port, payload_str)
         except Exception:
             continue
     refresh_rpc_nodes()
     for host, port in list(RPC_NODES):
         try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.settimeout(5.0)
-                s.connect((host, port))
-                s.sendall(payload)
-                return json.loads(s.recv(8192).decode().strip())
+            return _send_rpc_single(host, port, payload_str)
         except Exception:
             continue
     raise ConnectionError("Niciun nod RPC disponibil momentan")
+
 def mine_with_cpu_and_ram(h, ph, md, diff, start_nonce):
     target = "0" * diff
     prefix_bytes = f"{h}:{ph}:{md}:{MINER_ADDR}:".encode("utf-8")

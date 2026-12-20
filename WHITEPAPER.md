@@ -67,7 +67,7 @@ Bimbo Chain unites four distinct operational layers into a single decentralized 
 ### 3.2. Autonomous Archive SuperNodes (Max 20 Worldwide)
 
 * **Software:** `bimbo_supernode.py` (Unlimited SQLite block archive + real-time state & balance snapshot replication).
-* **Entry & Collateral Requirement:** Operators acquire `25,000 BMC` from the dedicated SuperNode pool (`500,000 BMC` total cap = `20 SuperNodes` maximum) at the ecosystem rate of **`$2.00 USD / BMC`** by sending a minimum of **`$50,000 USD` in Bitcoin** to the official BTC collateral address (`3HeXcW8THGx8E2kvNnn51pX8uT9mZRJtar`), verified automatically on-chain.
+* **Entry & Collateral Requirement:** Operators acquire `25,000 BMC` from the dedicated SuperNode pool (`500,000 BMC` total cap = `20 SuperNodes` maximum) at the ecosystem rate of **`$2.00 USD / BMC`** by sending a minimum of **`$50,000 USD` in Bitcoin** to the official BTC collateral address (`bc1qcpvpu7n2r49wwjjke39aac7ztgg5ms75w9r4f`), verified automatically on-chain.
 * **Contractual Lock:** The `25,000 BMC` stake is locked on-chain for **3 to 6 years**.
 * **Validation, Rewards & Autonomous Failover:** Active SuperNodes perform full transaction validation, parallel P2P transaction broadcasting, Stratum RPC serving, and full blockchain archiving, earning a proportional share of **50% of all network transaction fees**. If the primary seed server goes offline, authorized SuperNodes seamlessly assume block production, wallet transfer processing, and mining traffic without downtime.
 

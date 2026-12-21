@@ -90,6 +90,11 @@ Bimbo Chain unites four distinct operational layers into a single decentralized 
 * **100% Local Client-Side Signing (`ECDSA secp256k1`):** All wallet transfers and SuperNode operations are cryptographically signed locally on the user's device; only the public cryptographic signature and transaction payload are broadcast to the P2P network for verification.
 * **Native Address Format:** Base58Check encoded addresses prefixed with `bm2c`.
 * **Open-Source Auditability:** All node, miner, and client reference implementations are publicly verifiable on GitHub.
+### 4.1. No Official Bridges or Wrapped Tokens (Third-Party Responsibility)
+* **Zero Official Cross-Chain Bridges:** The Bimbo Chain founding team does not deploy, operate, or endorse any cross-chain bridges or wrapped versions of $BMC (such as wBMC) on external networks (Ethereum, BNB Chain, Solana, etc.).
+* **External Operator Liability:** If an independent large holder, liquidity provider, or SuperNode operator chooses in the future to create a cross-chain bridge or wrapped representation of $BMC on another network, they do so strictly at their own risk and expense, bearing 100% of the technical and collateral backing responsibility in their own external wallets.
+* 
+* **Native Mainnet Authenticity:** Only native `bm2c...` addresses on the Bimbo Chain Mainnet represent authentic $BMC coins.
 
 ## 5. Long-Term Vision, Emission Boosts & Community Governance (6–10 Year Horizon)
 

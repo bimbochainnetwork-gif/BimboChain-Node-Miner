@@ -1,6 +1,7 @@
 # Bimbo Chain (BMC) — Official GPU Miner & Network Nodes
 [![CodeQL](https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner/actions/workflows/github-code-scanning/codeql)
 **Network Status:** MAINNET LIVE — ACTIVE
+- **Official Developer SDK & API Docs:** https://github.com/bimbochainnetwork-gif/BimboChain-Developer-SDK
 
 
 * **Official Web Wallet & Cloud Miner:** [https://bimbochain.com](https://bimbochain.com)

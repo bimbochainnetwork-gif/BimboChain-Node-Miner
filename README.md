@@ -1,5 +1,8 @@
 # Bimbo Chain (BMC) — Official GPU Miner & Network Nodes
-[![CodeQL](https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner/actions/workflows/github-code-scanning/codeql)
+[![CodeQL](https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/bimbochainnetwork-gif/BimboChain-Node-Miner/actions/workflows/github-code-scanning/codeql) 
+
+[![Official Automated Code Audit](https://github.com/bimbochainnetwork-gif/BimboChain-Developer-SDK/actions/workflows/auto-audit.yml/badge.svg)](https://github.com/bimbochainnetwork-gif/BimboChain-Developer-SDK/actions/workflows/auto-audit.yml)
+
 **Network Status:** MAINNET LIVE — ACTIVE
 - **Official Developer SDK & API Docs:** https://github.com/bimbochainnetwork-gif/BimboChain-Developer-SDK
 

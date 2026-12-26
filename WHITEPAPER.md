@@ -116,6 +116,14 @@ While Community Simple Nodes (`bimbo_simple_node.py`) operate with **0% automati
 - **Zero Mandatory Financial Entry:** Operating a Community Simple Node, mining via CPU/GPU/RAM, or participating in Mobile Cloud Mining requires **zero financial investment**.
 - **Optional SuperNode Tier:** Acquiring BMC from the dedicated SuperNode pool to operate a Collateralized Archive SuperNode is strictly optional and intended solely for long-term infrastructure backers who understand the multi-year lockup and pre-listing development timeline.
 
+📜 Official On-Chain Whitepaper Certification
+
+The official WHITEPAPER.md is permanently timestamped and verified on the Bimbo Chain Mainnet:
+• Confirmed Block: #14287
+• File SHA-256: 2ebb52ba8803148b5bc4ed6090b3362fbc6fc1875331c0550fde37a2fd02abfa
+• Notary Proof Address: bm2c4CcS6da3s9i1X1XzYUUBgkDBq9HyZU4on
+• Verify Yourself: Upload WHITEPAPER.md to the Bimbo Chain Web Notary to confirm the on-chain proof.
+
 ---
 
 ## 6. Legal & Compliance

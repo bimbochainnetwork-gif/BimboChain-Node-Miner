@@ -64,10 +64,17 @@ pip install flask requests ecdsa base58
 python bimbo_supernode.py
 ```
 
-📜 Official On-Chain Whitepaper Certification
+### 📜 Official On-Chain Whitepaper Certification
 
-The official WHITEPAPER.md is permanently timestamped and verified on the Bimbo Chain Mainnet:
-• Confirmed Block: #14287
-• File SHA-256: 2ebb52ba8803148b5bc4ed6090b3362fbc6fc1875331c0550fde37a2fd02abfa
-• Notary Proof Address: bm2c4CcS6da3s9i1X1XzYUUBgkDBq9HyZU4on
-• Verify Yourself: Download WHITEPAPER.md and upload it to https://bimbochainnetwork-gif.github.io/BimboChain-Developer-SDK/notary.html to confirm the on-chain proof.
+The official `WHITEPAPER.md` is permanently timestamped and verified on the Bimbo Chain Mainnet:
+
+* **v1.1 (Quantum & Post-Quantum P2P Communications Update):**
+  * **Confirmed Block:** `#20508`
+  * **File SHA-256:** `085251782d7ed74c3e25964ae80172ddc4ee803c394401adf0f463c402a5d614`
+  * **Notary Proof Address:** `bm2cCd5unkJMKCyzwCgokbcK7DY6nLJriVrHJ`
+* **v1.0 (Genesis Release):**
+  * **Confirmed Block:** `#14287`
+  * **File SHA-256:** `2ebb52ba8803148b5bc4ed6090b3362fbc6fc1875331c0550fde37a2fd02abfa`
+  * **Notary Proof Address:** `bm2c4CcS6da3s9i1X1XzYUUBgkDBq9HyZU4on`
+* **Verify Yourself:** Download `WHITEPAPER.md` and upload it to [BimboChain Notary](https://github.io "BimboChain On-Chain Notary") to confirm the on-chain proof.
+

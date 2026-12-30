@@ -96,6 +96,21 @@ Bimbo Chain unites four distinct operational layers into a single decentralized 
 * 
 * **Native Mainnet Authenticity:** Only native `bm2c...` addresses on the Bimbo Chain Mainnet represent authentic $BMC coins.
 
+### 4.2. Zero-Key Quantum & Post-Quantum P2P Communications Suite
+
+In addition to non-custodial on-chain transactions, Bimbo Chain ($BMC) provides a serverless, browser-native Peer-to-Peer (P2P) communication suite (`instant_chat.html`) that establishes direct encrypted tunnels between public `bm2c...` wallet addresses without ever requesting or accessing private keys.
+
+- **Five-Stage Hybrid Cascade Pipeline (`SECP256k1 ➔ BimboHash ➔ Quantum & Post-Quantum ➔ SECP256k1 ➔ AES-256`):**
+  1. **Primary `SECP256k1` ECDH Handshake:** Generates ephemeral RAM-only session keys to establish an initial shared secret.
+  2. **`BimboHash` Multi-Round KDF (`SHA-2 / SHA-256 / SHA-512`):** Processes the base secret through 12 alternating rounds of SHA-512 and SHA-256 with dynamic epoch salts.
+  3. **Quantum & Post-Quantum Hybrid Mixing:** Derives a 512-bit post-quantum intermediate scalar to protect message keys against future quantum computing attacks.
+  4. **Per-Message `SECP256k1` Ephemeral Ratchet:** Rotates keys on every single message by multiplying a freshly generated ephemeral `SECP256k1` key with the post-quantum scalar, ensuring strict Perfect Forward Secrecy (PFS).
+  5. **`AES-256` Encryption & 512-Byte Fixed Padding:** Pads all text payloads to a uniform 512-byte block size before symmetric encryption to prevent traffic-length analysis.
+- **Visual SAS Identity Verification:** Displays a synchronized Short Authentication String (4 visual icons + 6 alphanumeric characters) on both endpoints to eliminate Man-in-the-Middle (MitM) risks during initial handshake.
+- **Tactical Radio, Counter-Intelligence & DTN Modules:** Includes live WebRTC encrypted duplex voice (DTLS-SRTP) with bandpass voice scrambling, Push-to-Talk (PTT) encrypted audio, randomized Phantom Chaff dummy traffic, NASA-inspired chunked DTN file transfers, offline Dead-Drop capsules, Least Significant Bit (LSB) PNG pixel steganography, configurable auto-destruct timers, Decoy UI cloaking, and instant RAM wipe.
+- **Live SDK Interface:** (https://github.io)
+
+
 ## 5. Long-Term Vision, Emission Boosts & Community Governance (6–10 Year Horizon)
 
 ### 5.1. Organic Distribution & Pre-Listing Maturity Phase (6–10 Years)
